@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GrillZona - Анализ локаций в Саратове</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body { margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+        #map { height: 100vh; width: 100%; }
+        .legend { 
+            background: white; 
+            padding: 10px; 
+            border-radius: 5px; 
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        .legend h3 { margin-top: 0; font-size: 16px; }
+        .legend-item { margin: 8px 0; display: flex; align-items: center; }
+        .color-box { 
+            width: 15px; 
+            height: 15px; 
+            margin-right: 8px; 
+            display: inline-block;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+        .header { 
+            position: absolute; 
+            top: 10px; 
+            left: 10px; 
+            z-index: 1000; 
+            background: rgba(255,255,255,0.9); 
+            padding: 10px; 
+            border-radius: 5px; 
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            max-width: 300px;
+        }
+        h1 { 
+            color: #e74c3c; 
+            margin: 0 0 5px; 
+            font-size: 18px; 
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>GrillZona - Анализ локаций в Саратове</h1>
+    </div>
+    <div id="map"></div>
+
+    <script>
+        // Инициализация карты (центр - Саратов)
+        const map = L.map('map').setView([51.5331, 46.0342], 13);
+        
+        // Добавление базового слоя
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+        
+        // Иконки
+        const recommendedIcon = L.divIcon({
+            className: 'custom-icon',
+            html: '<div style="background:#2ecc70;width:15px;height:15px;border-radius:50%;border:2px solid white"></div>'
+        });
+        
+        const competitorIcon = L.divIcon({
+            className: 'custom-icon',
+            html: '<div style="background:#e74c3c;width:15px;height:15px;border-radius:50%;border:2px solid white"></div>'
+        });
+        
+        const existingIcon = L.divIcon({
+            className: 'custom-icon',
+            html: '<div style="background:#3498db;width:15px;height:15px;border-radius:50%;border:2px solid white"></div>'
+        });
+
+        // Рекомендованные локации (15 точек)
+        const recommendedLocations = [
+            {
+                coords: [51.540, 46.020],
+                title: "Район СГУ",
+                description: "<b>ЦА:</b> Студенты<br><b>Плюсы:</b> Высокий трафик<br><b>Риски:</b> Сезонность"
+            },
+            {
+                coords: [51.545, 46.025],
+                title: "Проспект Кирова",
+                description: "<b>ЦА:</b> Туристы и местные<br><b>Плюсы:</b> Пешеходный трафик<br><b>Риски:</b> Высокая аренда"
+            },
+            {
+                coords: [51.535, 46.040],
+                title: "Заводской район",
+                description: "<b>ЦА:</b> Рабочие<br><b>Плюсы:</b> Обеденный спрос<br><b>Риски:</b> Вечерний трафик"
+            },
+            {
+                coords: [51.530, 46.015],
+                title: "Рынок 'Крытый'",
+                description: "<b>ЦА:</b> Торговцы/покупатели<br><b>Плюсы:</b> Постоянный трафик"
+            },
+            {
+                coords: [51.550, 46.030],
+                title: "Ж/д вокзал",
+                description: "<b>ЦА:</b> Путешественники<br><b>Плюсы:</b> Круглосуточный трафик"
+            },
+            {
+                coords: [51.525, 46.050],
+                title: "ТЦ 'Триумф Молл'",
+                description: "<b>ЦА:</b> Посетители ТЦ<br><b>Плюсы:</b> Семейная аудитория"
+            },
+            {
+                coords: [51.538, 46.045],
+                title: "Ул. Московская",
+                description: "<b>ЦА:</b> Офисные работники<br><b>Плюсы:</b> Обеденный трафик"
+            },
+            {
+                coords: [51.542, 46.035],
+                title: "Набережная Космонавтов",
+                description: "<b>ЦА:</b> Отдыхающие<br><b>Плюсы:</b> Летний трафик"
+            },
+            {
+                coords: [51.527, 46.025],
+                title: "Район 'Солнечный'",
+                description: "<b>ЦА:</b> Жители спального района<br><b>Плюсы:</b> Минимум конкурентов"
+            },
+            {
+                coords: [51.533, 46.055],
+                title: "Автовокзал",
+                description: "<b>ЦА:</b> Пассажиры<br><b>Плюсы:</b> Постоянный спрос"
+            }
+        ];
+
+        // Конкуренты (15 точек)
+        const competitors = [
+            { coords: [51.541, 46.021], title: "KFC", address: "Проспект Кирова, 35" },
+            { coords: [51.539, 46.022], title: "Burger King", address: "Ул. Московская, 12" },
+            { coords: [51.536, 46.041], title: "Додо Пицца", address: "Заводской район" },
+            { coords: [51.531, 46.016], title: "Шаурма №1", address: "Рынок 'Крытый'" },
+            { coords: [51.549, 46.031], title: "МакДональдс", address: "Ж/д вокзал" },
+            { coords: [51.526, 46.051], title: "Subway", address: "ТЦ 'Триумф Молл'" },
+            { coords: [51.537, 46.046], title: "Чайхана", address: "Ул. Московская" },
+            { coords: [51.543, 46.036], title: "Хинкальная", address: "Набережная" },
+            { coords: [51.528, 46.026], title: "Пельменная", address: "Район 'Солнечный'" },
+            { coords: [51.534, 46.056], title: "Блинная", address: "Автовокзал" }
+        ];
+
+        // Существующие точки GrillZona (5 точек)
+        const existingPoints = [
+            { coords: [51.542, 46.023], title: "GrillZona Центр", address: "Проспект Кирова" },
+            { coords: [51.537, 46.042], title: "GrillZona Заводская", address: "Заводской район" },
+            { coords: [51.532, 46.017], title: "GrillZona Рынок", address: "У рынка" },
+            { coords: [51.529, 46.027], title: "GrillZona Солнечная", address: "Солнечный район" },
+            { coords: [51.544, 46.037], title: "GrillZona Набережная", address: "Набережная Космонавтов" }
+        ];
+
+        // Добавление маркеров
+        recommendedLocations.forEach(loc => {
+            L.marker(loc.coords, { icon: recommendedIcon })
+                .bindPopup(`<b>${loc.title}</b><br>${loc.description}`)
+                .addTo(map);
+        });
+        
+        competitors.forEach(comp => {
+            L.marker(comp.coords, { icon: competitorIcon })
+                .bindPopup(`<b>${comp.title}</b><br>${comp.address}`)
+                .addTo(map);
+        });
+        
+        existingPoints.forEach(point => {
+            L.marker(point.coords, { icon: existingIcon })
+                .bindPopup(`<b>${point.title}</b><br>${point.address}`)
+                .addTo(map);
+        });
+
+        // Легенда
+        const legend = L.control({ position: 'bottomright' });
+        legend.onAdd = () => {
+            const div = L.DomUtil.create('div', 'legend');
+            div.innerHTML = `
+                <h3>Обозначения</h3>
+                <div class="legend-item"><div class="color-box" style="background:#2ecc70"></div> Рекомендуемые</div>
+                <div class="legend-item"><div class="color-box" style="background:#e74c3c"></div> Конкуренты</div>
+                <div class="legend-item"><div class="color-box" style="background:#3498db"></div> GrillZona</div>
+            `;
+            return div;
+        };
+        legend.addTo(map);
+    </script>
+</body>
+</html>
